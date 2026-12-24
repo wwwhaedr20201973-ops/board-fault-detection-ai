@@ -1,0 +1,11 @@
+# انسخ هذا الملف إلى data.yaml وعدّل المسارات لتطابق مجموعة الصور الموسومة.
+path: ./dataset
+train: images/train
+val: images/val
+names:
+  0: burn_mark
+  1: damaged_trace
+  2: cracked_component
+  3: missing_component
+  4: corrosion
+  5: solder_defect
