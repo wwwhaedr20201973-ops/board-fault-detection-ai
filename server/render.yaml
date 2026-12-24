@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: board-inspector-api
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: BOARD_API_KEY
+        generateValue: true
+      - key: MODEL_PATH
+        value: models/best.pt
