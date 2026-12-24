@@ -1,33 +1,31 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#101827">
-<title>فاحص البوردات</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#101827"><title>فاحص البوردات</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f4f7fb;font-family:Arial,sans-serif;padding:22px;line-height:1.6}.wrap{max-width:620px;margin:auto}.brand{color:#65d6bd;font-size:14px;font-weight:bold}.hero{margin:22px 0}.hero h1{font-size:27px;margin:4px 0}.muted{color:#aab7ca;font-size:14px}.panel{background:#151f30;border:1px solid #29374c;border-radius:18px;padding:18px;margin:16px 0}.pick{display:block;text-align:center;border:1px dashed #5b718f;border-radius:14px;padding:22px;cursor:pointer;background:#101a2a}.pick input{display:none}button{width:100%;border:0;border-radius:12px;padding:14px;background:#27b99a;color:#071a19;font-size:17px;font-weight:bold;margin-top:14px;cursor:pointer}button:disabled{opacity:.5}img{width:100%;max-height:330px;object-fit:contain;border-radius:12px;margin-top:14px;background:#080d16}.result{display:none}.tag{display:inline-block;background:#47351a;color:#ffd58b;padding:4px 10px;border-radius:20px;font-size:12px}.footer{font-size:12px;color:#9ba9bd;margin-top:22px}
-</style>
-</head>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f4f7fb;font-family:Arial,sans-serif;padding:20px;line-height:1.65}.wrap{max-width:650px;margin:auto}.brand{color:#65d6bd;font-size:13px;font-weight:bold}.hero{margin:18px 0}.hero h1{font-size:26px;margin:4px 0}.muted{color:#aab7ca;font-size:13px}.panel{background:#151f30;border:1px solid #29374c;border-radius:17px;padding:16px;margin:14px 0}.field{display:block;width:100%;padding:12px;border-radius:10px;border:1px solid #40516a;background:#0d1727;color:#fff;margin:7px 0 12px}.pick{display:block;text-align:center;border:1px dashed #5b718f;border-radius:13px;padding:20px;cursor:pointer;background:#101a2a}.pick input{display:none}button{width:100%;border:0;border-radius:12px;padding:14px;background:#27b99a;color:#071a19;font-size:16px;font-weight:bold;margin-top:12px}button:disabled{opacity:.45}img{width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin-top:12px;background:#080d16}.status{padding:12px;border-radius:10px;background:#102b2a;margin-top:12px;white-space:pre-wrap}.warn{background:#3b2c17;color:#ffe0a3}.error{background:#421f27;color:#ffc2ca}.detection{padding:10px;border-bottom:1px solid #334155}.footer{font-size:12px;color:#9ba9bd;margin-top:20px}
+</style></head>
 <body><main class="wrap">
-<div class="brand">BOARD INSPECTOR • نسخة تجريبية 0.1</div>
-<header class="hero"><h1>فاحص البوردات الإلكترونية</h1><div class="muted">صوّر البورد أو اختار صورة من جهازك لبدء تجربة الفحص.</div></header>
+<div class="brand">BOARD INSPECTOR • الإصدار 0.2</div>
+<header class="hero"><h1>فاحص البوردات الإلكترونية</h1><div class="muted">يدعم استقبال صور مختلف أنواع اللوحات. دقة التشخيص تعتمد على النموذج والبيانات المتاحة.</div></header>
 <section class="panel">
-<label class="pick">📷<br><strong>التقاط صورة أو اختيار صورة للبورد</strong><div class="muted">JPG أو PNG</div><input id="photo" type="file" accept="image/*" capture="environment"></label>
+<label>عنوان خادم التحليل HTTPS</label><input id="server" class="field" type="url" placeholder="https://your-service.onrender.com">
+<label>مفتاح الخادم (إذا طلبته الاستضافة)</label><input id="apiKey" class="field" type="password" placeholder="مفتاح الوصول">
+<label class="pick">📷<br><strong>التقاط صورة أو اختيار صورة للبورد</strong><div class="muted">JPG أو PNG أو WEBP</div><input id="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
 <img id="preview" alt="معاينة البورد" hidden>
-<button id="scan" disabled>ابدأ الفحص التجريبي</button>
+<button id="scan" disabled>إرسال الصورة للتحليل</button>
+<div id="status" class="status" hidden></div><div id="detections"></div><img id="annotated" alt="الصورة بعد تحديد المناطق" hidden>
 </section>
-<section id="result" class="panel result">
-<span class="tag">وضع تجريبي — ليس كشفاً حقيقياً</span>
-<h3>تم استلام الصورة بنجاح</h3>
-<p>هذه النسخة تختبر التصوير وعرض النتائج فقط. لم يتم تحليل المكونات أو تحديد أعطال فعلية بواسطة الذكاء الاصطناعي بعد.</p>
-<p class="muted">الخطوة القادمة: ربط التطبيق بخادم التحليل وإضافة نموذج مدرّب على صور بوردات معروفة الأعطال.</p>
-</section>
-<p class="footer">لا تعتمد على هذه النسخة لتشخيص أو إصلاح الأجهزة. بعض الأعطال لا تظهر في الصور وتحتاج قياسات كهربائية وفحصاً فنياً.</p>
+<p class="footer">تنبيه: إذا لم يتم تثبيت نموذج مدرّب على الخادم فلن يصدر تشخيص. نتائج الصورة مؤشرات مساعدة فقط؛ الأعطال الكهربائية الداخلية تحتاج قياسات وفحصاً فنياً.</p>
 </main>
 <script>
-const photo=document.getElementById('photo'),preview=document.getElementById('preview'),scan=document.getElementById('scan'),result=document.getElementById('result');
-photo.addEventListener('change',()=>{const file=photo.files&&photo.files[0];if(!file)return;preview.src=URL.createObjectURL(file);preview.hidden=false;scan.disabled=false;result.style.display='none';});
-scan.addEventListener('click',()=>{result.style.display='block';result.scrollIntoView({behavior:'smooth',block:'start'});});
-</script>
-</body></html>
+const photo=document.getElementById('photo'),preview=document.getElementById('preview'),scan=document.getElementById('scan'),statusBox=document.getElementById('status'),detections=document.getElementById('detections'),annotated=document.getElementById('annotated');
+photo.addEventListener('change',()=>{const f=photo.files&&photo.files[0];if(!f)return;preview.src=URL.createObjectURL(f);preview.hidden=false;scan.disabled=false;statusBox.hidden=true;detections.innerHTML='';annotated.hidden=true;});
+scan.addEventListener('click',async()=>{const f=photo.files&&photo.files[0];const base=document.getElementById('server').value.trim().replace(/\/$/,'');if(!f||!base){show('أدخل عنوان الخادم واختر صورة أولاً.','error');return;}if(!base.startsWith('https://')){show('لأمان الاتصال، استخدم عنوان HTTPS.','error');return;}
+scan.disabled=true;show('جارٍ رفع الصورة وانتظار تحليل الخادم...','');detections.innerHTML='';annotated.hidden=true;
+try{const form=new FormData();form.append('image',f,f.name);const headers={};const key=document.getElementById('apiKey').value.trim();if(key)headers['X-API-Key']=key;const response=await fetch(base+'/api/v1/inspect',{method:'POST',headers,body:form});const data=await response.json();if(!response.ok)throw new Error(data.detail||'تعذر تنفيذ التحليل');if(data.status==='model_missing'){show(data.message,'warn');return;}if(data.status!=='success')throw new Error(data.message||'نتيجة غير معروفة');show(data.message+'\nعدد المناطق المكتشفة: '+data.detections.length,'');if(data.annotated_image){annotated.src='data:image/jpeg;base64,'+data.annotated_image;annotated.hidden=false;}if(data.detections.length){detections.innerHTML='<h3>نتائج الكشف</h3>'+data.detections.map(d=>'<div class="detection"><b>'+escapeHtml(d.label)+'</b><br><span class="muted">الثقة: '+(d.confidence*100).toFixed(1)+'% — الموقع: '+d.box.map(v=>Number(v).toFixed(0)).join(', ')+'</span></div>').join('');}else detections.innerHTML='<p class="muted">لم يكتشف النموذج عيباً ضمن الفئات التي تدرب عليها. هذا لا يعني أن البورد سليم.</p>';
+}catch(e){show('خطأ بالاتصال أو التحليل: '+e.message,'error');}finally{scan.disabled=false;}});
+function show(msg,kind){statusBox.textContent=msg;statusBox.className='status '+kind;statusBox.hidden=false;}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+</script></body></html>
