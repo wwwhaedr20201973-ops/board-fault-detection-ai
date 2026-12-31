@@ -3,7 +3,6 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.solaraidoctor.app'
     compileSdk 35
-
     defaultConfig {
         applicationId 'com.solaraidoctor.app'
         minSdk 23
@@ -12,7 +11,10 @@ android {
         versionName '0.2.0'
     }
 }
-
+configurations.configureEach {
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+}
 dependencies {
     implementation 'com.google.mlkit:text-recognition:16.0.1'
     implementation 'androidx.core:core:1.15.0'
