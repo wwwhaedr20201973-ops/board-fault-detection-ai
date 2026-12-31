@@ -3,20 +3,24 @@ package com.solaraidoctor.app;
 import android.app.Activity;
 import android.os.Bundle;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.net.Uri;
 import android.provider.MediaStore;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.*;
+import androidx.core.content.FileProvider;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.TextRecognition;
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+import java.io.File;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class MainActivity extends Activity {
     private static final int CAMERA_REQUEST = 41;
+    private Uri photoUri;
     private TextView result;
     private EditText brand, model, code;
     private final int ink = Color.rgb(20, 37, 52);
@@ -34,8 +38,7 @@ public class MainActivity extends Activity {
         TextView title = new TextView(this);
         title.setText("☀ Solar AI Doctor");
         title.setTextSize(26); title.setTextColor(ink); title.setGravity(Gravity.CENTER);
-        title.setTypeface(null, 1);
-        page.addView(title, match());
+        title.setTypeface(null, 1); page.addView(title, match());
 
         TextView subtitle = new TextView(this);
         subtitle.setText("مساعد فني لتشخيص منظومات الطاقة الشمسية");
@@ -43,21 +46,17 @@ public class MainActivity extends Activity {
         subtitle.setPadding(0,10,0,20); page.addView(subtitle, match());
 
         page.addView(section("1  قراءة كود العطل بالكاميرا"));
-        Button camera = button("📷  تصوير شاشة الإنفيرتر وقراءة النص");
+        Button camera = button("📷  تصوير شاشة الإنفيرتر بدقة كاملة");
         page.addView(camera, match());
-        camera.setOnClickListener(v -> {
-            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-            if (i.resolveActivity(getPackageManager()) != null) startActivityForResult(i, CAMERA_REQUEST);
-            else Toast.makeText(this, "لا توجد كاميرا متاحة", Toast.LENGTH_LONG).show();
-        });
+        camera.setOnClickListener(v -> captureFullResolution());
 
         page.addView(section("2  تحديد الجهاز"));
         brand = field("الشركة المصنّعة (مثلاً Growatt / Deye / Must)");
         model = field("موديل الإنفيرتر أو الجهاز");
         page.addView(brand, match()); page.addView(model, match());
 
-        page.addView(section("3  البحث عن معنى الكود"));
-        code = field("أدخل كود العطل كما يظهر على الشاشة");
+        page.addView(section("3  مراجعة الكود"));
+        code = field("راجع أو صحح كود العطل المقروء");
         page.addView(code, match());
         Button lookup = button("🔎  تحليل الكود");
         page.addView(lookup, match());
@@ -70,7 +69,8 @@ public class MainActivity extends Activity {
         page.addView(areas, match());
 
         result = new TextView(this);
-        result.setText("النتيجة ستظهر هنا. هذه نسخة تجريبية أولية.");
+        result.setText("النتيجة ستظهر هنا. صوّر الشاشة بحيث تكون مستقيمة وواضحة.");
+        result.setTextIsSelectable(true);
         result.setTextSize(15); result.setTextColor(ink); result.setPadding(14,16,14,16);
         result.setBackgroundColor(Color.WHITE); page.addView(result, match());
 
@@ -80,6 +80,73 @@ public class MainActivity extends Activity {
         page.addView(warning, match());
 
         ScrollView scroll = new ScrollView(this); scroll.addView(page); setContentView(scroll);
+    }
+
+    private void captureFullResolution() {
+        Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        if (intent.resolveActivity(getPackageManager()) == null) {
+            Toast.makeText(this, "لا توجد كاميرا متاحة", Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            File dir = new File(getExternalFilesDir(null), "captures");
+            if (!dir.exists() && !dir.mkdirs()) throw new Exception("تعذر إنشاء مجلد الصورة");
+            File photo = new File(dir, "inverter_screen.jpg");
+            if (photo.exists()) photo.delete();
+            photoUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", photo);
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri);
+            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(intent, CAMERA_REQUEST);
+        } catch (Exception e) {
+            result.setText("تعذر فتح الكاميرا: " + e.getMessage());
+        }
+    }
+
+    @Override protected void onActivityResult(int request, int resultCode, Intent data) {
+        super.onActivityResult(request, resultCode, data);
+        if (request != CAMERA_REQUEST) return;
+        if (resultCode != RESULT_OK || photoUri == null) {
+            result.setText("لم تكتمل عملية التصوير. حاول مرة ثانية.");
+            return;
+        }
+        result.setText("جارٍ تحليل الصورة الأصلية عالية الدقة...");
+        try {
+            InputImage image = InputImage.fromFilePath(this, photoUri);
+            TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(image)
+                .addOnSuccessListener(text -> {
+                    String found = text.getText();
+                    if (found == null || found.trim().isEmpty()) {
+                        result.setText("ما انقرت أي كتابة. نظّف عدسة الكاميرا، قرّب الهاتف، ثبّت الصورة وقلّل انعكاس الضوء ثم أعد التصوير.");
+                        return;
+                    }
+                    Set<String> candidates = extractCodes(found);
+                    if (candidates.size() == 1) {
+                        code.setText(candidates.iterator().next());
+                        result.setText("تم العثور على احتمال واحد للكود. تأكد منه قبل التحليل:\n\n" + found);
+                    } else if (candidates.size() > 1) {
+                        StringBuilder list = new StringBuilder("وجدت أكثر من احتمال. اختَر الكود الصحيح واكتبه في خانة المراجعة:\n");
+                        for (String candidate : candidates) list.append(" • ").append(candidate).append("\n");
+                        result.setText(list + "\nالنص الكامل المقروء:\n" + found);
+                    } else {
+                        result.setText("تمت قراءة النص، لكن ما ظهر نمط كود واضح. انسخ الكود من النص أدناه واكتبه يدوياً:\n\n" + found);
+                    }
+                })
+                .addOnFailureListener(e -> result.setText("فشلت قراءة الصورة: " + e.getLocalizedMessage() + "\nأعد التصوير بإضاءة أفضل."));
+        } catch (Exception e) {
+            result.setText("تعذر فتح الصورة الأصلية: " + e.getMessage());
+        }
+    }
+
+    private Set<String> extractCodes(String text) {
+        Set<String> found = new LinkedHashSet<>();
+        String normalized = text.replace('–','-').replace('—','-').replace('Ｏ','0');
+        Pattern p = Pattern.compile("(?i)(?<![A-Z0-9])(?:ERR(?:OR)?|FAULT|WARNING|F|E|W|P)[\\s:_-]*[0-9OIl]{1,4}[A-Z]?(?![A-Z0-9])");
+        Matcher m = p.matcher(normalized);
+        while (m.find()) {
+            String value = m.group().replaceAll("\\s+", "").replace(':','-').toUpperCase();
+            found.add(value);
+        }
+        return found;
     }
 
     private LinearLayout.LayoutParams match() { return new LinearLayout.LayoutParams(-1, -2); }
@@ -96,36 +163,16 @@ public class MainActivity extends Activity {
         b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(teal)); return b;
     }
 
-    @Override protected void onActivityResult(int request, int resultCode, Intent data) {
-        super.onActivityResult(request, resultCode, data);
-        if (request == CAMERA_REQUEST && resultCode == RESULT_OK && data != null && data.getExtras() != null) {
-            Object photo = data.getExtras().get("data");
-            if (photo instanceof Bitmap) {
-                result.setText("جارٍ قراءة النص من الصورة...");
-                InputImage image = InputImage.fromBitmap((Bitmap) photo, 0);
-                TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(image)
-                    .addOnSuccessListener(text -> {
-                        String found = text.getText();
-                        Matcher m = Pattern.compile("(?i)\\b(?:F|E|W|Err|Fault)[-_ ]?\\d{1,4}[A-Z]?\\b").matcher(found);
-                        if (m.find()) code.setText(m.group());
-                        result.setText(found.isEmpty() ? "لم يتم التعرف على نص واضح. قرّب الكاميرا من الشاشة وحاول مجدداً." :
-                            "النص المقروء من الشاشة:\n" + found + "\n\nراجع الكود والموديل قبل اعتماد أي تشخيص.");
-                    })
-                    .addOnFailureListener(e -> result.setText("تعذرت قراءة الصورة. حاول بصورة أوضح."));
-            }
-        }
-    }
-
     private void lookupCode() {
         String c = code.getText().toString().trim();
         String b = brand.getText().toString().trim();
         String m = model.getText().toString().trim();
         if (c.isEmpty()) { code.setError("أدخل كود العطل"); return; }
         if (b.isEmpty() || m.isEmpty()) {
-            result.setText("تم استلام الكود: " + c + "\nحتى نفسّر الكود بشكل صحيح، أدخل الشركة والموديل؛ لأن معنى الرمز قد يختلف بين الأجهزة.");
+            result.setText("تم استلام الكود: " + c + "\nأدخل الشركة والموديل حتى نفسّر الرمز بصورة صحيحة؛ لأن معناه يختلف بين الأجهزة.");
             return;
         }
         result.setText("بيانات الفحص:\nالشركة: " + b + "\nالموديل: " + m + "\nالكود: " + c +
-            "\n\nلا توجد حالياً قاعدة بيانات موثقة لهذا الموديل ضمن النسخة التجريبية. لم يتم تخمين معنى الكود. ستضاف قاعدة الأكواد وأدلة الشركات في مرحلة التطوير التالية.");
+            "\n\nلا توجد حالياً قاعدة بيانات موثقة لهذا الموديل ضمن النسخة التجريبية. لم يتم تخمين معنى الكود.");
     }
 }
